@@ -294,7 +294,7 @@
   <!-- Internal-only bar. Rendered ONLY when the logged-in email is the
        admin one; a normal client never sees it and the server ignores
        as_client from anyone else anyway. -->
-  <div id="viewas-bar" class="hidden" style="background:#0B2545;color:#fff;padding:10px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+  <div id="viewas-bar" class="hidden" style="background:#0B2545;color:#fff;padding:10px 20px;display:none;align-items:center;gap:12px;flex-wrap:wrap;">
     <span style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.75;">Internal view</span>
     <label for="viewas-select" style="font-size:13px;margin:0;">Viewing as:</label>
     <select id="viewas-select" style="margin:0;width:auto;min-width:240px;padding:6px 10px;border-radius:6px;border:1px solid rgba(255,255,255,.25);background:#fff;color:#1f2937;font-size:13px;">
@@ -1220,10 +1220,15 @@
 
   async function setupViewAs() {
     if (!isPortalAdmin()) {
+      // Both are needed: the inline display on #viewas-bar would otherwise
+      // win over .hidden { display:none } and the bar would render for
+      // every client. Keep the class too, for anything else reading it.
       viewAsBar.classList.add('hidden');
+      viewAsBar.style.display = 'none';
       return;
     }
     viewAsBar.classList.remove('hidden');
+    viewAsBar.style.display = 'flex';
     // Only populate once per session.
     if (viewAsSelect.options.length > 1) return;
     try {
