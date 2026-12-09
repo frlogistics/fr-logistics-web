@@ -1920,15 +1920,35 @@
     clearBulkMsg();
 
     try {
-      const res = await fetch(`${API_BASE}/portal-orders-bulk-create`, {
+      const send = (extra) => fetch(`${API_BASE}/portal-orders-bulk-create`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(Object.assign(
           { portal_user: portalUser, rows: validRows },
-          asClientBody()
+          asClientBody(),
+          extra || {}
         )),
       });
-      const json = await res.json();
+      let res = await send();
+      let json = await res.json();
+      // The server compares the file's content (order-number prefixes, SKU
+      // owners) with the selected client. On CLIENT_MISMATCH nothing was
+      // written; the operator must explicitly confirm the unusual case.
+      if (res.status === 409 && json.code === 'CLIENT_MISMATCH') {
+        const why = (json.evidence || []).map((e) => '  • ' + e).join('\n');
+        const go = window.confirm(
+          'STOP — these orders do not look like ' + json.selected.label + '\'s.\n\n' +
+          'They look like ' + json.suspected.label + '\'s:\n' + why + '\n\n' +
+          'Nothing was uploaded. Press Cancel and switch "Viewing as" to ' + json.suspected.label + '.\n\n' +
+          'Press OK only if you are SURE they belong to ' + json.selected.label + '.'
+        );
+        if (!go) {
+          showBulkMsg('Upload cancelled — nothing was created. These orders look like ' + esc(json.suspected.label) + '\'s; switch "Viewing as" and upload again.', 'error');
+          return;
+        }
+        res = await send({ confirm_mismatch: true });
+        json = await res.json();
+      }
       if (!res.ok) throw new Error(json.error || 'Bulk upload failed');
       renderResult(json);
       // Refresh dashboard + orders so the new ones show up.
