@@ -378,7 +378,7 @@
             <p style="margin-bottom: 8px;"><strong>Format:</strong> ShipStation standard export (47-column layout). You can upload the file you already export from ShipStation — no reformatting needed.</p>
             <p style="margin-bottom: 8px;"><strong>Required columns:</strong> Order #, Recipient Full Name, Address Line 1, City, State, Postal Code, Country Code, Item SKU, Item Quantity</p>
             <p style="margin-bottom: 8px;"><strong>Optional columns we use:</strong> Recipient Phone, <strong>Buyer Email</strong>, Address Line 2, Shipping Service, Notes to the Buyer, Item Name / Title, Item Unit Price</p>
-            <p style="margin-bottom: 8px;"><strong>Buyer Email = your END CUSTOMER's email.</strong> It is where the carrier's shipping, out-for-delivery and delivery notices go, with the link where the customer can sign digitally or change the delivery. Strongly recommended.</p>
+            <p id="buyer-email-guide" style="margin-bottom: 8px;"><strong>Buyer Email = your END CUSTOMER's email.</strong> It is where the carrier's shipping, out-for-delivery and delivery notices go, with the link where the customer can sign digitally or change the delivery. Strongly recommended.</p>
             <p style="margin-bottom: 8px;"><strong>Address Line 2:</strong> only a real apartment, suite, unit or floor. <strong>Leave it blank for a house</strong> — values like "N/A", "House" or "-" are removed automatically because carriers read them as a wrong unit number.</p>
             <p><strong>Notes:</strong> Country Code accepts "United States" or "US". Item Quantity must be 1 or more. For an order with multiple items, repeat the Order # on each row with different Item SKU. The other 32 ShipStation columns (Order Total, Buyer info, weights, etc.) are accepted but ignored.</p>
           </div>
@@ -752,8 +752,10 @@
       </div>
     </div>
 
-    <label>Recipient email <span style="font-weight:400">(end customer — receives the tracking and delivery notices)</span></label>
-    <input type="email" id="f-recipient_email" placeholder="customer@example.com" />
+    <div id="recipient-email-wrap">
+      <label>Recipient email <span style="font-weight:400">(end customer — receives the tracking and delivery notices)</span></label>
+      <input type="email" id="f-recipient_email" placeholder="customer@example.com" />
+    </div>
 
     <div class="section-label">Shipping Address</div>
     <label>Address line 1 *</label>
@@ -1320,6 +1322,30 @@
       console.warn('[FR Portal] client config unavailable:', err.message);
       clientConfig = null;
     }
+    applyTrackingInboxMode();
+  }
+
+  // A client that agreed a fixed tracking inbox at onboarding (csv_defaults
+  // 'Buyer Email') gets ALL tracking notices there; the server ignores any
+  // end-customer email for them, so the portal does not ask for one.
+  function fixedTrackingInbox() {
+    const d = clientConfig && clientConfig.csv_defaults;
+    const v = d && d['Buyer Email'];
+    return v && String(v).trim() ? String(v).trim() : '';
+  }
+  function applyTrackingInboxMode() {
+    const inbox = fixedTrackingInbox();
+    const wrap = document.getElementById('recipient-email-wrap');
+    const guide = document.getElementById('buyer-email-guide');
+    if (wrap) {
+      wrap.style.display = inbox ? 'none' : '';
+      if (inbox) { const f = document.getElementById('f-recipient_email'); if (f) f.value = ''; }
+    }
+    if (guide) {
+      guide.innerHTML = inbox
+        ? '<strong>Buyer Email:</strong> not needed. Tracking and delivery notices for your account always go to <strong>' + esc(inbox) + '</strong>.'
+        : '<strong>Buyer Email = your END CUSTOMER\'s email.</strong> It is where the carrier\'s shipping, out-for-delivery and delivery notices go, with the link where the customer can sign digitally or change the delivery. Strongly recommended.';
+    }
   }
 
   // ---------- Tabs ----------
@@ -1729,7 +1755,8 @@
       for (let i = 0; i < PREFILLED_ROWS; i++) {
         // Buyer Email is left blank on purpose: it must be the END CUSTOMER's
         // email, not the client's own default (Delivery Guard, Nov 2026).
-        rows.push(TEMPLATE_HEADERS.map((h) => csvCell(h === 'Buyer Email' ? '' : (defaults[h] || ''))).join(','));
+        // Clients with a fixed tracking inbox get it pre-filled (it wins anyway).
+        rows.push(TEMPLATE_HEADERS.map((h) => csvCell(h === 'Buyer Email' ? fixedTrackingInbox() : (defaults[h] || ''))).join(','));
       }
       lines = rows;
       const company = (clientConfig.client && clientConfig.client.company) || '';
