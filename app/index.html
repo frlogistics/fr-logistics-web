@@ -634,12 +634,13 @@
     <!-- ---- TRACKING TAB ---- -->
     <section id="tab-tracking" class="hidden">
       <h2 class="page-title">Tracking</h2>
-      <p class="page-sub">Live shipment status from ShipStation. Last 30 days, shipped orders only.</p>
+      <p class="page-sub">Live shipment status from ShipStation, plus freight (LTL) shipments. Last 30 days, shipped orders only.</p>
 
       <div id="trk-msg"></div>
 
       <div class="kpi-grid">
         <div class="kpi-card"><div class="kpi-label">Total Shipments</div><div class="kpi-value" id="trk-kpi-total">—</div></div>
+        <div class="kpi-card"><div class="kpi-label">Boxes Shipped</div><div class="kpi-value" id="trk-kpi-boxes">—</div></div>
         <div class="kpi-card"><div class="kpi-label">Carriers Used</div><div class="kpi-value" id="trk-kpi-carriers">—</div></div>
       </div>
 
@@ -661,13 +662,14 @@
               <th>Recipient</th>
               <th>Destination</th>
               <th>Carrier</th>
+              <th>Boxes</th>
               <th>Tracking #</th>
               <th>Status</th>
               <th>Ship Date</th>
             </tr>
           </thead>
           <tbody id="trk-tbody">
-            <tr><td colspan="8" class="empty-state">Loading shipments…</td></tr>
+            <tr><td colspan="9" class="empty-state">Loading shipments…</td></tr>
           </tbody>
         </table>
       </div>
@@ -1110,8 +1112,8 @@
     if (inbCount) inbCount.textContent = '—';
 
     const trkTbody = document.getElementById('trk-tbody');
-    if (trkTbody) trkTbody.innerHTML = '<tr><td colspan="8" class="empty-state">Loading shipments…</td></tr>';
-    ['trk-kpi-total','trk-kpi-carriers'].forEach((id) => {
+    if (trkTbody) trkTbody.innerHTML = '<tr><td colspan="9" class="empty-state">Loading shipments…</td></tr>';
+    ['trk-kpi-total','trk-kpi-boxes','trk-kpi-carriers'].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.textContent = '—';
     });
@@ -2545,7 +2547,7 @@
   }
 
   async function loadTracking() {
-    trkTbody.innerHTML = '<tr><td colspan="8" class="empty-state">Loading shipments…</td></tr>';
+    trkTbody.innerHTML = '<tr><td colspan="9" class="empty-state">Loading shipments…</td></tr>';
     clearTrkMsg();
     // Same guard as inventory: capture the user for this fetch and bail out
     // if it changes mid-flight.
@@ -2561,16 +2563,17 @@
       // Handle the "portal" mode — show a feature-coming-soon message rather
       // than an empty table that looks like a bug.
       if (json.mode === 'unsupported_portal') {
-        document.getElementById('trk-kpi-total').textContent = '—';
+        document.getElementById('trk-kpi-total').textContent = '—'; { const b = document.getElementById('trk-kpi-boxes'); if (b) b.textContent = '—'; }
         document.getElementById('trk-kpi-carriers').textContent = '—';
         document.getElementById('trk-last-sync').textContent = '';
-        trkTbody.innerHTML = '<tr><td colspan="8" class="empty-state">Tracking will be available once your orders integrate with ShipStation. Coming soon.</td></tr>';
+        trkTbody.innerHTML = '<tr><td colspan="9" class="empty-state">Tracking will be available once your orders integrate with ShipStation. Coming soon.</td></tr>';
         return;
       }
 
       // KPIs
       const k = json.kpis || {};
       document.getElementById('trk-kpi-total').textContent = k.totalShipments ?? 0;
+      document.getElementById('trk-kpi-boxes').textContent = k.totalBoxes ? k.totalBoxes : '—';
       document.getElementById('trk-kpi-carriers').textContent = k.carriers ?? 0;
 
       // Last sync
@@ -2587,8 +2590,8 @@
       renderTracking();
     } catch (err) {
       if (portalUser !== fetchForUser) return;
-      trkTbody.innerHTML = `<tr><td colspan="8" class="empty-state">${esc(err.message)}</td></tr>`;
-      document.getElementById('trk-kpi-total').textContent = '—';
+      trkTbody.innerHTML = `<tr><td colspan="9" class="empty-state">${esc(err.message)}</td></tr>`;
+      document.getElementById('trk-kpi-total').textContent = '—'; { const b = document.getElementById('trk-kpi-boxes'); if (b) b.textContent = '—'; }
       document.getElementById('trk-kpi-carriers').textContent = '—';
     }
   }
@@ -2611,7 +2614,7 @@
     }
 
     if (rows.length === 0) {
-      trkTbody.innerHTML = '<tr><td colspan="8" class="empty-state">No matching shipments.</td></tr>';
+      trkTbody.innerHTML = '<tr><td colspan="9" class="empty-state">No matching shipments.</td></tr>';
       return;
     }
 
@@ -2627,7 +2630,8 @@
         <td>${fmtTrkDate(s.orderDate)}</td>
         <td>${esc(s.recipient || '—')}</td>
         <td>${esc(destination)}</td>
-        <td>${esc((s.carrier || '—').toUpperCase())}</td>
+        <td>${esc((s.carrier || '—').toUpperCase())}${s.kind === 'freight' ? ' <span style="font-size:11px;color:var(--fr-gray);">LTL</span>' : ''}</td>
+        <td>${s.boxes ? esc(String(s.boxes)) + (s.pallets ? ` <span style="font-size:11px;color:var(--fr-gray);">(${esc(String(s.pallets))} pallet)</span>` : '') : '—'}</td>
         <td>${trackingCell}</td>
         <td><span class="status-badge exported">${esc(s.status)}</span></td>
         <td>${fmtTrkDate(s.shipDate)}</td>
