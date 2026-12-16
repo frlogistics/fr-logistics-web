@@ -311,6 +311,7 @@
       <button class="tab" data-tab="bulk">Bulk Upload</button>
       <button class="tab" data-tab="inventory">Inventory</button>
       <button class="tab" data-tab="inbound">Inbound</button>
+      <button class="tab" data-tab="amazon">Amazon</button>
       <button class="tab" data-tab="outbound">Outbound</button>
       <button class="tab" data-tab="tracking">Tracking</button>
       <button class="tab" data-tab="returns">Returns</button>
@@ -531,6 +532,27 @@
     </section>
 
     <!-- ---- OUTBOUND TAB ---- -->
+    <section id="tab-amazon" class="hidden">
+      <h2 class="page-title">Amazon</h2>
+      <p class="page-sub">Your shipments to Amazon FBA: fulfillment center, pallets, carrier pickup and status. Amazon's own fees are charged in your Seller Central account.</p>
+
+      <div id="amz-msg"></div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-label">Shipments</div><div class="kpi-value" id="amz-kpi-total">&mdash;</div></div>
+        <div class="kpi-card pending"><div class="kpi-label">In Progress</div><div class="kpi-value" id="amz-kpi-open">&mdash;</div></div>
+        <div class="kpi-card"><div class="kpi-label">Pallets In Progress</div><div class="kpi-value" id="amz-kpi-pallets">&mdash;</div></div>
+        <div class="kpi-card"><div class="kpi-label">Units In Progress</div><div class="kpi-value" id="amz-kpi-units">&mdash;</div></div>
+      </div>
+
+      <div class="toolbar">
+        <button id="amz-refresh-btn" type="button" style="background:none;border:1px solid var(--fr-border);color:var(--fr-gray);padding:9px 14px;border-radius:6px;font-size:13px;cursor:pointer;">Refresh</button>
+        <span style="margin-left: auto; font-size: 12px; color: var(--fr-gray);" id="amz-count-label">&mdash;</span>
+      </div>
+
+      <div id="amz-list"><div class="panel"><div class="empty-state">Loading shipments…</div></div></div>
+    </section>
+
     <section id="tab-outbound" class="hidden">
       <h2 class="page-title">Outbound</h2>
       <p class="page-sub">Pickup and B2B orders packed at our warehouse, with the packing list of every box.</p>
@@ -1041,6 +1063,7 @@
   let inboundLoaded = false;
   let outboundCache = null;
   let outboundLoaded = false;
+  let amazonLoaded = false;
   let trackingCache = null;
   let trackingLoaded = false;
   let returnsCache = null;
@@ -1065,6 +1088,7 @@
     inboundLoaded = false;
     outboundCache = null;
     outboundLoaded = false;
+    amazonLoaded = false;
     const outTbody = document.getElementById('out-tbody');
     if (outTbody) outTbody.innerHTML = '<tr><td colspan="8" class="empty-state">Loading orders…</td></tr>';
     ['out-kpi-orders','out-kpi-boxes','out-kpi-units','out-kpi-diff'].forEach((id) => {
@@ -1280,6 +1304,7 @@
     prCache = null; prLoaded = false;
     inboundCache = null; inboundLoaded = false;
     outboundCache = null; outboundLoaded = false;
+    amazonLoaded = false;
     excCache = null;
     document.getElementById('out-detail').style.display = 'none';
 
@@ -1299,6 +1324,7 @@
     if (target === 'inventory') loadInventory();
     if (target === 'inbound') loadInbound();
     if (target === 'outbound') loadOutbound();
+    if (target === 'amazon') loadAmazon();
     if (target === 'tracking') loadTracking();
     if (target === 'returns') { loadPickupRequests(); loadReturns(); }
     if (target === 'exceptions') loadExceptions(); else refreshExceptionsBadge();
@@ -1363,6 +1389,7 @@
       document.getElementById('tab-inventory').classList.toggle('hidden', target !== 'inventory');
       document.getElementById('tab-inbound').classList.toggle('hidden', target !== 'inbound');
       document.getElementById('tab-outbound').classList.toggle('hidden', target !== 'outbound');
+      document.getElementById('tab-amazon').classList.toggle('hidden', target !== 'amazon');
       document.getElementById('tab-tracking').classList.toggle('hidden', target !== 'tracking');
       document.getElementById('tab-returns').classList.toggle('hidden', target !== 'returns');
       // Lazy load on first visit (within the current session). The
@@ -1371,6 +1398,7 @@
       if (target === 'inventory' && !inventoryLoaded) loadInventory();
       if (target === 'inbound' && !inboundLoaded) loadInbound();
       if (target === 'outbound' && !outboundLoaded) loadOutbound();
+      if (target === 'amazon' && !amazonLoaded) loadAmazon();
       if (target === 'exceptions') loadExceptions();
       if (target === 'tracking' && !trackingLoaded) loadTracking();
       if (target === 'returns' && !prLoaded) loadPickupRequests();
@@ -2766,6 +2794,67 @@
     const c = OUT_STATE[state] || ['#F1F5F9', '#334155', state];
     return '<span style="background:' + c[0] + ';color:' + c[1] + ';font-size:11px;font-weight:700;padding:2px 7px;border-radius:4px;white-space:nowrap;">' + esc(c[2]) + '</span>';
   }
+  // ---------- Amazon tab (portal-amazon) ----------
+  const AMZ_STEPS = ['Preparing', 'Plan created', 'Ready for pickup', 'In transit', 'Delivered'];
+  function amzMoney(v) { return v == null ? '—' : '$' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function amzNum(v) { return v == null ? '—' : Number(v).toLocaleString('en-US'); }
+  function amzWhen(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    return d.toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) + ' ET';
+  }
+  async function loadAmazon() {
+    const box = document.getElementById('amz-list');
+    box.innerHTML = '<div class="panel"><div class="empty-state">Loading shipments…</div></div>';
+    const fetchForUser = portalUser;
+    try {
+      const res = await fetch(`${API_BASE}/portal-amazon?portal_user=${encodeURIComponent(portalUser)}${asClientQS()}`);
+      const json = await res.json();
+      if (portalUser !== fetchForUser) return; // session changed mid-flight
+      if (!res.ok || !json.ok) throw new Error((json && json.error) || 'Failed to load Amazon shipments');
+      amazonLoaded = true;
+      const list = json.shipments || [];
+      const k = json.kpis || {};
+      document.getElementById('amz-kpi-total').textContent = k.shipments ?? list.length;
+      document.getElementById('amz-kpi-open').textContent = k.in_progress ?? 0;
+      document.getElementById('amz-kpi-pallets').textContent = k.pallets_in_progress ? amzNum(k.pallets_in_progress) : '—';
+      document.getElementById('amz-kpi-units').textContent = k.units_in_progress ? amzNum(k.units_in_progress) : '—';
+      document.getElementById('amz-count-label').textContent = list.length + ' shipment' + (list.length === 1 ? '' : 's');
+      if (!list.length) { box.innerHTML = '<div class="panel"><div class="empty-state">No Amazon shipments yet.</div></div>'; return; }
+      box.innerHTML = list.map((s) => {
+        const steps = AMZ_STEPS.map((t, i) => {
+          const on = s.step >= i + 1;
+          return `<div style="flex:1;text-align:center;font-size:11px;color:${on ? 'var(--fr-green)' : 'var(--fr-gray)'};font-weight:${s.step === i + 1 ? 700 : 400}">
+            <div style="height:6px;border-radius:3px;margin-bottom:6px;background:${on ? 'var(--fr-green)' : 'var(--fr-border)'}"></div>${esc(t)}</div>`;
+        }).join('');
+        const fees = s.amazon_fees
+          ? `<div style="margin-top:12px;font-size:13px;color:var(--fr-gray);">Amazon charges in your Seller Central: placement ${amzMoney(s.amazon_fees.placement)} · partnered carrier ${amzMoney(s.amazon_fees.carrier)} · <strong style="color:inherit">total ${amzMoney(s.amazon_fees.total)}</strong></div>`
+          : '';
+        const who = s.client_name ? `<span style="font-size:12px;color:var(--fr-gray);margin-left:8px;">${esc(s.client_name)}</span>` : '';
+        return `<div class="panel" style="margin-bottom:14px;">
+          <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;justify-content:space-between;">
+            <div><strong style="font-size:16px;">${esc(s.reference)}</strong>${who}</div>
+            <span class="status-badge exported">${esc(s.status_label)}</span>
+          </div>
+          <div style="display:flex;gap:6px;margin:14px 0 12px;">${steps}</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;font-size:13px;">
+            <div><div style="color:var(--fr-gray);font-size:11px;text-transform:uppercase;">Fulfillment center</div><strong>${esc(s.fulfillment_center || '—')}</strong></div>
+            <div><div style="color:var(--fr-gray);font-size:11px;text-transform:uppercase;">Pallets</div><strong>${amzNum(s.pallets)}</strong></div>
+            <div><div style="color:var(--fr-gray);font-size:11px;text-transform:uppercase;">Boxes</div><strong>${amzNum(s.boxes)}</strong></div>
+            <div><div style="color:var(--fr-gray);font-size:11px;text-transform:uppercase;">Units</div><strong>${amzNum(s.units)}</strong></div>
+            <div><div style="color:var(--fr-gray);font-size:11px;text-transform:uppercase;">Carrier</div><strong>${esc(s.carrier || '—')}</strong></div>
+            <div><div style="color:var(--fr-gray);font-size:11px;text-transform:uppercase;">${s.step >= 4 ? 'Picked up' : 'Pickup'}</div><strong>${esc(amzWhen(s.pickup_at))}</strong></div>
+          </div>
+          ${fees}
+          ${s.note ? `<div style="margin-top:10px;font-size:13px;">${esc(s.note)}</div>` : ''}
+        </div>`;
+      }).join('');
+    } catch (err) {
+      box.innerHTML = `<div class="panel"><div class="empty-state">${esc(err.message)}</div></div>`;
+    }
+  }
+  document.getElementById('amz-refresh-btn').addEventListener('click', () => loadAmazon());
+
   function outUrl(extra) {
     return `${API_BASE}/portal-outbound?portal_user=${encodeURIComponent(portalUser)}${asClientQS()}${extra || ''}`;
   }
