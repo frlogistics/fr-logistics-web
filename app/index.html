@@ -267,6 +267,8 @@
   .tabs { overflow-x: auto; overflow-y: hidden; flex-wrap: nowrap; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
   .tabs::-webkit-scrollbar { display: none; }
   .tab { white-space: nowrap; flex: 0 0 auto; }
+  @media (min-width: 721px) { .tab { padding: 12px 14px; } }
+  @media (min-width: 721px) and (max-width: 1400px) { .tab { padding: 12px 11px; font-size: 13.5px; } }
   .panel { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   .panel table th, .panel table td { white-space: nowrap; }
   .panel table td { white-space: normal; }
@@ -357,6 +359,8 @@
       <button class="tab" data-tab="outbound">Outbound</button>
       <button class="tab" data-tab="tracking">Tracking</button>
       <button class="tab" data-tab="returns">Returns</button>
+      <button class="tab" data-tab="quotes">Quotes</button>
+      <button class="tab" data-tab="billing">Billing</button>
     </div>
 
     <!-- ---- DASHBOARD TAB ---- -->
@@ -593,6 +597,65 @@
       </div>
 
       <div id="amz-list"><div class="panel"><div class="empty-state">Loading shipments…</div></div></div>
+    </section>
+
+    <!-- ---- QUOTES TAB ---- -->
+    <section id="tab-quotes" class="hidden">
+      <h2 class="page-title">Quotes</h2>
+      <p class="page-sub">Ask for a shipping quote, see the quotes we send you and approve them here. Prices include shipping and order preparation.</p>
+      <div id="q-msg"></div>
+
+      <div class="panel" style="margin-bottom:18px;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:baseline;">
+          <strong style="font-size:15px;">Request a quote</strong>
+          <span style="font-size:12px;color:var(--fr-gray);">Your box types: <span id="q-cartons">&mdash;</span></span>
+        </div>
+        <p style="font-size:13px;color:var(--fr-gray);margin:8px 0 10px;line-height:1.5;">
+          In the FR quote template (sheet <em>Pedidos</em>), select your rows <strong>including the header row</strong>, copy (Ctrl+C) and paste them below.
+          One row per box type; rows with the same <em>Pedido</em> are one order.
+        </p>
+        <textarea id="q-paste" rows="6" style="width:100%;font-family:Consolas,Menlo,monospace;font-size:12px;padding:10px;border:1px solid var(--fr-border);border-radius:6px;box-sizing:border-box;" placeholder="Pedido	Nombre	Empresa	Teléfono	Correo	Dirección	Apto	Ciudad	Estado	ZIP	Caja	Cantidad	Modo	Residencial	Notas"></textarea>
+        <div id="q-preview" style="font-size:13px;margin:8px 0;"></div>
+        <input id="q-note" type="text" placeholder="Note for FR-Logistics (optional)" style="width:100%;padding:9px 10px;border:1px solid var(--fr-border);border-radius:6px;font-size:13px;box-sizing:border-box;margin-bottom:10px;">
+        <button class="btn-primary" id="q-send-btn" type="button" style="width:auto;padding:10px 18px;" disabled>Send request</button>
+      </div>
+
+      <div class="toolbar">
+        <strong style="font-size:15px;">Your quotes</strong>
+        <button id="q-refresh-btn" type="button" style="margin-left:auto;background:none;border:1px solid var(--fr-border);color:var(--fr-gray);padding:9px 14px;border-radius:6px;font-size:13px;cursor:pointer;">Refresh</button>
+      </div>
+      <div id="q-list"><div class="panel"><div class="empty-state">Loading quotes…</div></div></div>
+    </section>
+
+    <!-- ---- BILLING TAB ---- -->
+    <section id="tab-billing" class="hidden">
+      <h2 class="page-title">Billing</h2>
+      <p class="page-sub">Your invoices and the storage running on pallets kept at our warehouse.</p>
+      <div id="bil-msg"></div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card pending"><div class="kpi-label">Open Balance</div><div class="kpi-value" id="bil-kpi-open">&mdash;</div></div>
+        <div class="kpi-card"><div class="kpi-label">Paid This Year</div><div class="kpi-value" id="bil-kpi-paid">&mdash;</div></div>
+        <div class="kpi-card"><div class="kpi-label">Pallets In Storage</div><div class="kpi-value" id="bil-kpi-pallets">&mdash;</div></div>
+        <div class="kpi-card"><div class="kpi-label">Storage Not Yet Billed</div><div class="kpi-value" id="bil-kpi-accrued">&mdash;</div></div>
+      </div>
+
+      <h3 style="font-size:15px;margin:22px 0 10px;">Storage</h3>
+      <div class="panel">
+        <table>
+          <thead><tr><th>Lot</th><th style="text-align:right">Pallets</th><th>Received</th><th>Free until</th><th>Status</th><th style="text-align:right">Per day now</th><th>Billed through</th><th style="text-align:right">Not yet billed</th></tr></thead>
+          <tbody id="sto-tbody"><tr><td colspan="8" class="empty-state">Loading storage…</td></tr></tbody>
+        </table>
+      </div>
+      <p class="muted" id="sto-foot" style="margin-top:10px;font-size:12px;line-height:1.6;"></p>
+
+      <h3 style="font-size:15px;margin:22px 0 10px;">Invoices</h3>
+      <div class="panel">
+        <table>
+          <thead><tr><th>Invoice</th><th>QuickBooks #</th><th>Period</th><th style="text-align:right">Amount</th><th>Status</th><th></th></tr></thead>
+          <tbody id="bilinv-tbody"><tr><td colspan="6" class="empty-state">Loading invoices…</td></tr></tbody>
+        </table>
+      </div>
     </section>
 
     <section id="tab-outbound" class="hidden">
@@ -1106,6 +1169,8 @@
   let outboundCache = null;
   let outboundLoaded = false;
   let amazonLoaded = false;
+  let quotesLoaded = false;
+  let billingLoaded = false;
   let trackingCache = null;
   let trackingLoaded = false;
   let returnsCache = null;
@@ -1131,6 +1196,8 @@
     outboundCache = null;
     outboundLoaded = false;
     amazonLoaded = false;
+    quotesLoaded = false;
+    billingLoaded = false;
     const outTbody = document.getElementById('out-tbody');
     if (outTbody) outTbody.innerHTML = '<tr><td colspan="8" class="empty-state">Loading orders…</td></tr>';
     ['out-kpi-orders','out-kpi-boxes','out-kpi-units','out-kpi-diff'].forEach((id) => {
@@ -1347,6 +1414,8 @@
     inboundCache = null; inboundLoaded = false;
     outboundCache = null; outboundLoaded = false;
     amazonLoaded = false;
+    quotesLoaded = false;
+    billingLoaded = false;
     excCache = null;
     document.getElementById('out-detail').style.display = 'none';
 
@@ -1434,6 +1503,8 @@
       document.getElementById('tab-amazon').classList.toggle('hidden', target !== 'amazon');
       document.getElementById('tab-tracking').classList.toggle('hidden', target !== 'tracking');
       document.getElementById('tab-returns').classList.toggle('hidden', target !== 'returns');
+      document.getElementById('tab-quotes').classList.toggle('hidden', target !== 'quotes');
+      document.getElementById('tab-billing').classList.toggle('hidden', target !== 'billing');
       // Lazy load on first visit (within the current session). The
       // resetSessionState helper clears these flags at every login/logout
       // so the next user always triggers a fresh fetch.
@@ -1441,6 +1512,8 @@
       if (target === 'inbound' && !inboundLoaded) loadInbound();
       if (target === 'outbound' && !outboundLoaded) loadOutbound();
       if (target === 'amazon' && !amazonLoaded) loadAmazon();
+      if (target === 'quotes' && !quotesLoaded) loadQuotes();
+      if (target === 'billing' && !billingLoaded) loadBilling();
       if (target === 'exceptions') loadExceptions();
       if (target === 'tracking' && !trackingLoaded) loadTracking();
       if (target === 'returns' && !prLoaded) loadPickupRequests();
@@ -2679,7 +2752,8 @@
       rows = rows.filter((s) =>
         (s.orderNumber || '').toLowerCase().includes(search) ||
         (s.recipient || '').toLowerCase().includes(search) ||
-        (s.trackingNumber || '').toLowerCase().includes(search)
+        (s.trackingNumber || '').toLowerCase().includes(search) ||
+        (s.packages || []).some((p) => (p.trackingNumber || '').toLowerCase().includes(search))
       );
     }
 
@@ -2701,12 +2775,27 @@
         <td>${esc(s.recipient || '—')}</td>
         <td>${esc(destination)}</td>
         <td>${esc((s.carrier || '—').toUpperCase())}${s.kind === 'freight' ? ' <span style="font-size:11px;color:var(--fr-gray);">LTL</span>' : ''}</td>
-        <td>${s.boxes ? esc(String(s.boxes)) + (s.pallets ? ` <span style="font-size:11px;color:var(--fr-gray);">(${esc(String(s.pallets))} pallet)</span>` : '') : '—'}</td>
+        <td>${s.boxes ? esc(String(s.boxes)) + (s.pallets ? ` <span style="font-size:11px;color:var(--fr-gray);">(${esc(String(s.pallets))} pallet)</span>` : '') : '—'}${s.packages && s.packages.length ? ` <a href="#" class="trk-boxes-toggle" style="font-size:11px;color:var(--fr-green);white-space:nowrap;">▸ ${s.packages.length} trackings</a>` : ''}</td>
         <td>${trackingCell}</td>
         <td><span class="status-badge exported">${esc(s.status)}</span></td>
         <td>${fmtTrkDate(s.shipDate)}</td>
       `;
       trkTbody.appendChild(tr);
+      if (s.packages && s.packages.length) {
+        const sub = document.createElement('tr');
+        sub.className = 'hidden';
+        sub.innerHTML = `<td colspan="9" style="background:#f8fafc;padding:10px 14px;">
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 18px;font-size:12px;">
+            ${s.packages.map((p) => `<div><span style="color:var(--fr-gray);">Box ${esc(String(p.seq))}${p.of ? '/' + esc(String(p.of)) : ''}${p.content ? ' · ' + esc(p.content) : ''}</span> &nbsp;<a href="${esc(p.trackingUrl)}" target="_blank" rel="noopener" style="color:var(--fr-green);font-family:Consolas,Menlo,monospace;">${esc(p.trackingNumber)}</a></div>`).join('')}
+          </div></td>`;
+        trkTbody.appendChild(sub);
+        const tg = tr.querySelector('.trk-boxes-toggle');
+        tg.addEventListener('click', (e) => {
+          e.preventDefault();
+          const open = sub.classList.toggle('hidden') === false;
+          tg.textContent = (open ? '▾ ' : '▸ ') + s.packages.length + ' trackings';
+        });
+      }
     });
   }
 
@@ -2896,6 +2985,198 @@
     }
   }
   document.getElementById('amz-refresh-btn').addEventListener('click', () => loadAmazon());
+
+  // ---------- Quotes (request / review / approve) ----------
+  // Source: /portal-quotes. The request is the client's paste of the FR quote
+  // template; FR prices it in the Shipping Quoter and sends it back here.
+  const Q_COLS = {
+    ref: ['pedido', 'order', 'ref'], name: ['nombre', 'name'], company: ['empresa', 'company'],
+    phone: ['teléfono', 'telefono', 'phone'], email: ['correo', 'email'], line1: ['dirección', 'direccion', 'address'],
+    line2: ['apto', 'apt', 'suite'], city: ['ciudad', 'city'], state: ['estado', 'state'], zip: ['zip', 'código postal'],
+    box: ['caja', 'box'], qty: ['cantidad', 'qty', 'quantity'], mode: ['modo', 'mode'], residential: ['residencial', 'residential'], notes: ['notas', 'notes'],
+  };
+  const Q_ORDER = ['ref', 'name', 'company', 'phone', 'email', 'line1', 'line2', 'city', 'state', 'zip', 'box', 'qty', 'mode', 'residential', 'notes'];
+  let qRows = [];
+  function parseQuotePaste(text) {
+    const lines = String(text || '').split(/\r?\n/).filter((l) => l.trim());
+    if (!lines.length) return [];
+    const split = (l) => l.split('\t').map((c) => c.trim());
+    let header = split(lines[0]).map((h) => h.toLowerCase());
+    let keys = header.map((h) => Object.keys(Q_COLS).find((k) => Q_COLS[k].some((w) => h.startsWith(w))) || null);
+    let body = lines.slice(1);
+    if (keys.filter(Boolean).length < 4) { keys = Q_ORDER; body = lines; } // no header row → template order
+    return body.map((l) => {
+      const cells = split(l); const r = {};
+      keys.forEach((k, i) => { if (k) r[k] = cells[i] || ''; });
+      return r;
+    }).filter((r) => (r.box || r.qty || r.name));
+  }
+  function qMoney(v) { return v == null ? '—' : '$' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  const Q_STATUS = {
+    requested: ['processing', 'Requested · FR is pricing it'], sent: ['pending', 'Waiting for your approval'],
+    approved: ['exported', 'Approved'], ordered: ['exported', 'Orders created'], expired: ['out', 'Expired'],
+  };
+  document.getElementById('q-paste').addEventListener('input', (e) => {
+    qRows = parseQuotePaste(e.target.value);
+    const orders = new Set(qRows.map((r, i) => r.ref || '#' + i)).size;
+    const boxes = qRows.reduce((n, r) => n + (parseInt(r.qty, 10) || 0), 0);
+    document.getElementById('q-preview').innerHTML = qRows.length
+      ? `<span style="color:var(--fr-green);font-weight:600;">${orders} order${orders === 1 ? '' : 's'} · ${boxes} boxes</span> <span style="color:var(--fr-gray);">ready to send</span>`
+      : (e.target.value.trim() ? '<span style="color:var(--fr-red);">Could not read rows — copy them straight from the template, header row included.</span>' : '');
+    document.getElementById('q-send-btn').disabled = !qRows.length;
+  });
+  document.getElementById('q-send-btn').addEventListener('click', async () => {
+    const btn = document.getElementById('q-send-btn');
+    const msg = document.getElementById('q-msg');
+    btn.disabled = true; btn.textContent = 'Sending…';
+    try {
+      const res = await fetch(`${API_BASE}/portal-quotes`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ portal_user: portalUser, action: 'request', rows: qRows, note: document.getElementById('q-note').value, ...asClientBody() }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) throw new Error((json && json.error) || 'Could not send the request');
+      msg.innerHTML = `<div class="panel" style="border-left:4px solid var(--fr-green);margin-bottom:14px;font-size:13px;">Request <strong>${esc(json.quote_code)}</strong> sent (${json.orders} order${json.orders === 1 ? '' : 's'}). We'll price it and it will show below for your approval.</div>`;
+      document.getElementById('q-paste').value = ''; document.getElementById('q-note').value = '';
+      document.getElementById('q-preview').innerHTML = ''; qRows = [];
+      loadQuotes();
+    } catch (err) {
+      msg.innerHTML = `<div class="panel" style="border-left:4px solid var(--fr-red);margin-bottom:14px;font-size:13px;white-space:pre-line;">${esc(err.message)}</div>`;
+      btn.disabled = false;
+    } finally { btn.textContent = 'Send request'; }
+  });
+  async function approveQuote(id, code, btn) {
+    if (!confirm(`Approve quote ${code}? FR-Logistics will create the orders and ship them as quoted.`)) return;
+    btn.disabled = true; btn.textContent = 'Approving…';
+    try {
+      const res = await fetch(`${API_BASE}/portal-quotes`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ portal_user: portalUser, action: 'approve', quote_id: id, ...asClientBody() }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) throw new Error((json && json.error) || 'Could not approve');
+      loadQuotes();
+    } catch (err) { alert(err.message); btn.disabled = false; btn.textContent = 'Approve'; }
+  }
+  async function loadQuotes() {
+    const box = document.getElementById('q-list');
+    box.innerHTML = '<div class="panel"><div class="empty-state">Loading quotes…</div></div>';
+    const fetchForUser = portalUser;
+    try {
+      const res = await fetch(`${API_BASE}/portal-quotes?portal_user=${encodeURIComponent(portalUser)}${asClientQS()}`);
+      const json = await res.json();
+      if (portalUser !== fetchForUser) return;
+      if (!res.ok || !json.ok) throw new Error((json && json.error) || 'Failed to load quotes');
+      if (json.mode === 'pick_client') { box.innerHTML = '<div class="panel"><div class="empty-state">Pick a client in "Viewing as" to see its quotes.</div></div>'; return; }
+      quotesLoaded = true;
+      const cs = json.cartons || [];
+      document.getElementById('q-cartons').textContent = cs.length ? cs.map((c) => c.short || c.code).join(' · ') : 'none set up yet — ask FR-Logistics';
+      const list = json.quotes || [];
+      if (!list.length) { box.innerHTML = '<div class="panel"><div class="empty-state">No quotes yet.</div></div>'; return; }
+      box.innerHTML = list.map((q) => {
+        const st = Q_STATUS[q.status] || ['processing', q.status];
+        const rows = (q.orders || []).map((o) => `<tr>
+            <td>${esc(o.ref || String(o.n))}</td>
+            <td>${esc(o.name || o.company || '—')}<div style="font-size:11px;color:var(--fr-gray);">${esc(o.destination)}</div></td>
+            <td>${o.cartons.map((c) => esc(c.qty + '× ' + c.short)).join('<br>') || '—'}</td>
+            <td>${esc(o.service || (q.status === 'requested' ? 'Pending' : '—'))}${o.delivery_days ? `<div style="font-size:11px;color:var(--fr-gray);">${esc(String(o.delivery_days))} day(s)</div>` : ''}</td>
+            <td style="text-align:right">${q.status === 'requested' ? '—' : qMoney(o.shipping)}</td>
+            <td style="text-align:right">${q.status === 'requested' ? '—' : qMoney(o.prep)}</td>
+            <td style="text-align:right"><strong>${q.status === 'requested' ? '—' : qMoney(o.total)}</strong></td>
+          </tr>${o.note ? `<tr><td></td><td colspan="6" style="font-size:12px;color:var(--fr-gray);padding-top:0;">${esc(o.note)}</td></tr>` : ''}`).join('');
+        const extras = (q.extras || []).map((x) => `<tr><td></td><td colspan="5">${esc(x.label)}</td><td style="text-align:right"><strong>${qMoney(x.amount)}</strong></td></tr>`).join('');
+        const action = q.can_approve
+          ? `<button class="btn-primary q-approve" data-id="${esc(q.id)}" data-code="${esc(q.quote_code)}" type="button" style="width:auto;padding:9px 18px;">Approve</button>` : '';
+        return `<div class="panel" style="margin-bottom:14px;">
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;justify-content:space-between;">
+            <div><strong style="font-size:15px;">${esc(q.quote_code)}</strong>
+              <span style="font-size:12px;color:var(--fr-gray);margin-left:8px;">${q.order_count} order${q.order_count === 1 ? '' : 's'}${q.valid_until && q.status !== 'requested' ? ' · valid until ' + esc(q.valid_until) : ''}</span></div>
+            <div style="display:flex;gap:10px;align-items:center;"><span class="status-badge ${st[0]}">${esc(st[1])}</span>${q.grand_total != null ? `<strong style="font-size:16px;">${qMoney(q.grand_total)}</strong>` : ''}</div>
+          </div>
+          ${rows ? `<div style="overflow-x:auto;margin-top:10px;"><table><thead><tr><th>Order</th><th>Ship to</th><th>Boxes</th><th>Service</th><th style="text-align:right">Shipping</th><th style="text-align:right">Prep</th><th style="text-align:right">Total</th></tr></thead><tbody>${rows}${extras}</tbody></table></div>` : ''}
+          ${action ? `<div style="margin-top:12px;text-align:right;">${action}</div>` : ''}
+        </div>`;
+      }).join('');
+      box.querySelectorAll('.q-approve').forEach((b) => b.addEventListener('click', () => approveQuote(b.dataset.id, b.dataset.code, b)));
+    } catch (err) {
+      if (portalUser !== fetchForUser) return;
+      box.innerHTML = `<div class="panel"><div class="empty-state">${esc(err.message)}</div></div>`;
+    }
+  }
+  document.getElementById('q-refresh-btn').addEventListener('click', () => loadQuotes());
+
+  // ---------- Billing (invoices + daily storage) ----------
+  // Sources: /portal-invoices (billing_runs) and /portal-storage
+  // (client_storage_lots). Amounts are what the client was invoiced.
+  function bilDate(d) { if (!d) return '—'; const x = new Date(String(d).slice(0, 10) + 'T12:00:00'); return x.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
+  const STO_STATUS = { charging: ['pending', 'Daily rate running'], free: ['exported', 'Free days'], waived: ['exported', 'Waived (courtesy)'], released: ['processing', 'Left the warehouse'] };
+  async function loadBilling() {
+    const inv = document.getElementById('bilinv-tbody');
+    const sto = document.getElementById('sto-tbody');
+    inv.innerHTML = '<tr><td colspan="6" class="empty-state">Loading invoices…</td></tr>';
+    sto.innerHTML = '<tr><td colspan="8" class="empty-state">Loading storage…</td></tr>';
+    const fetchForUser = portalUser;
+    const qs = `?portal_user=${encodeURIComponent(portalUser)}${asClientQS()}`;
+    try {
+      const [ri, rs] = await Promise.all([fetch(`${API_BASE}/portal-invoices${qs}`), fetch(`${API_BASE}/portal-storage${qs}`)]);
+      const [ji, js] = await Promise.all([ri.json(), rs.json()]);
+      if (portalUser !== fetchForUser) return;
+      if (!ri.ok || !ji.ok) throw new Error((ji && ji.error) || 'Failed to load invoices');
+      if (ji.mode === 'pick_client') {
+        inv.innerHTML = '<tr><td colspan="6" class="empty-state">Pick a client in "Viewing as".</td></tr>';
+        sto.innerHTML = '<tr><td colspan="8" class="empty-state">Pick a client in "Viewing as".</td></tr>';
+        return;
+      }
+      billingLoaded = true;
+      const k = ji.kpis || {};
+      document.getElementById('bil-kpi-open').textContent = qMoney(k.open_amount || 0);
+      document.getElementById('bil-kpi-paid').textContent = qMoney(k.paid_this_year || 0);
+      const invoices = ji.invoices || [];
+      inv.innerHTML = invoices.length ? '' : '<tr><td colspan="6" class="empty-state">No invoices yet.</td></tr>';
+      invoices.forEach((v, i) => {
+        const tr = document.createElement('tr');
+        const status = v.status === 'paid'
+          ? `<span class="status-badge exported">Paid ${esc(bilDate(v.paid_at))}</span>`
+          : `<span class="status-badge pending">Open</span>${v.pay_url ? ` <a href="${esc(v.pay_url)}" target="_blank" rel="noopener" style="color:var(--fr-green);font-size:12px;">Pay online</a>` : ''}`;
+        tr.innerHTML = `<td><strong>${esc(v.invoice_number)}</strong></td><td>${esc(v.qbo_invoice_no ? '#' + v.qbo_invoice_no : '—')}</td>
+          <td>${esc(bilDate(v.period_start))} – ${esc(bilDate(v.period_end))}</td><td style="text-align:right"><strong>${qMoney(v.amount)}</strong></td>
+          <td>${status}</td><td>${v.lines.length ? '<a href="#" class="bilinv-toggle" style="color:var(--fr-green);font-size:12px;">Detail</a>' : ''}</td>`;
+        inv.appendChild(tr);
+        if (v.lines.length) {
+          const sub = document.createElement('tr'); sub.className = 'hidden';
+          sub.innerHTML = `<td colspan="6" style="background:#f8fafc;padding:8px 14px;"><table style="font-size:12px;"><tbody>${v.lines.map((l) => `<tr><td>${esc(l.name)}</td><td style="text-align:right;color:var(--fr-gray);">${esc(String(l.qty))} × ${qMoney(l.rate)}</td><td style="text-align:right">${qMoney(l.total)}</td></tr>`).join('')}</tbody></table></td>`;
+          inv.appendChild(sub);
+          tr.querySelector('.bilinv-toggle').addEventListener('click', (e) => { e.preventDefault(); sub.classList.toggle('hidden'); });
+        }
+      });
+      if (rs.ok && js.ok) {
+        const sk = js.kpis || {};
+        document.getElementById('bil-kpi-pallets').textContent = sk.pallets_in_storage != null ? String(sk.pallets_in_storage) : '—';
+        document.getElementById('bil-kpi-accrued').textContent = qMoney(sk.accrued_unbilled || 0);
+        const lots = js.lots || [];
+        sto.innerHTML = lots.length ? lots.map((l) => {
+          const st = STO_STATUS[l.status] || ['processing', l.status];
+          const when = l.released_at ? `<div style="font-size:11px;color:var(--fr-gray);">Left ${esc(bilDate(l.released_at))}</div>` : (l.expected_release ? `<div style="font-size:11px;color:var(--fr-gray);">Leaves ${esc(bilDate(l.expected_release))}</div>` : '');
+          return `<tr><td>${esc(l.label)}${l.note ? `<div style="font-size:11px;color:var(--fr-gray);">${esc(l.note)}</div>` : ''}</td>
+            <td style="text-align:right">${l.pallets}</td><td>${esc(bilDate(l.received_at))}</td><td>${esc(bilDate(l.free_until))}</td>
+            <td><span class="status-badge ${st[0]}">${esc(st[1])}</span>${when}</td>
+            <td style="text-align:right">${l.daily_now ? qMoney(l.daily_now) : '—'}</td>
+            <td>${esc(l.billed_through ? bilDate(l.billed_through) : '—')}</td>
+            <td style="text-align:right"><strong>${l.waived ? '$0.00' : qMoney(l.accrued_amount)}</strong>${l.accrued_days && !l.waived ? `<div style="font-size:11px;color:var(--fr-gray);">${l.accrued_days} day(s)</div>` : ''}</td></tr>`;
+        }).join('') : '<tr><td colspan="8" class="empty-state">No pallets in daily-rate storage.</td></tr>';
+        const rates = [...new Set(lots.map((l) => l.rate_per_pallet_day))];
+        document.getElementById('sto-foot').textContent = lots.length
+          ? `Storage runs at ${rates.map((r) => qMoney(r)).join(' / ')} per pallet per day after the free days; the day a pallet leaves is not charged. Running now: ${qMoney(sk.daily_now || 0)} per day. "Not yet billed" goes on your next invoice.`
+          : '';
+      } else {
+        sto.innerHTML = '<tr><td colspan="8" class="empty-state">Storage is not available right now.</td></tr>';
+      }
+    } catch (err) {
+      if (portalUser !== fetchForUser) return;
+      inv.innerHTML = `<tr><td colspan="6" class="empty-state">${esc(err.message)}</td></tr>`;
+    }
+  }
+
 
   function outUrl(extra) {
     return `${API_BASE}/portal-outbound?portal_user=${encodeURIComponent(portalUser)}${asClientQS()}${extra || ''}`;
