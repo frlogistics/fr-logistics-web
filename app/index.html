@@ -257,6 +257,48 @@
     .pr-item { grid-template-columns: 1fr 1fr; }
     main, header { padding: 16px; }
   }
+  /* ---- Responsive (phone · tablet · desktop) — 2026-12-15 ----
+     Nothing may be wider than the screen: tabs scroll sideways inside their
+     own strip, wide tables scroll inside their panel, bars and toolbars wrap. */
+  html, body { max-width: 100%; overflow-x: hidden; }
+  *, *::before, *::after { min-width: 0; }
+  main { width: 100%; }
+  @media (min-width: 1300px) { main { max-width: 1240px; } }
+  .tabs { overflow-x: auto; overflow-y: hidden; flex-wrap: nowrap; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { white-space: nowrap; flex: 0 0 auto; }
+  .panel { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .panel table th, .panel table td { white-space: nowrap; }
+  .panel table td { white-space: normal; }
+  header { flex-wrap: wrap; gap: 10px; }
+  .toolbar { flex-wrap: wrap; }
+  .toolbar input[type="text"], .toolbar select { max-width: 100%; }
+  #viewas-select { max-width: 100%; }
+  img, svg, canvas { max-width: 100%; }
+  @media (max-width: 900px) {
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  }
+  @media (max-width: 720px) {
+    main { padding: 16px 12px; }
+    header { padding: 12px 14px; }
+    .page-title { font-size: 21px; }
+    .page-sub { margin-bottom: 16px; }
+    .kpi-card { padding: 14px; }
+    .kpi-card .kpi-value { font-size: 22px; }
+    .panel { padding: 16px; }
+    th, td { padding: 9px 8px; font-size: 12px; }
+    .tab { padding-left: 10px; padding-right: 10px; font-size: 13px; }
+    #viewas-bar { padding: 10px 12px !important; }
+    #viewas-select { min-width: 0 !important; width: 100% !important; }
+    #viewas-note { margin-left: 0 !important; width: 100%; }
+    .toolbar > * { flex: 1 1 auto; }
+    .toolbar input[type="text"] { max-width: none !important; width: 100%; }
+    .toolbar span[id$="last-sync"], .toolbar span[id$="count-label"] { margin-left: 0 !important; flex-basis: 100%; }
+  }
+  @media (max-width: 380px) {
+    .kpi-grid { gap: 8px; }
+    .kpi-card .kpi-label { font-size: 10px; }
+  }
 </style>
 </head>
 <body>
