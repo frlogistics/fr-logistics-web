@@ -602,25 +602,52 @@
     <!-- ---- QUOTES TAB ---- -->
     <section id="tab-quotes" class="hidden">
       <h2 class="page-title">Quotes</h2>
-      <p class="page-sub">Ask for a shipping quote, see the quotes we send you and approve them here. Prices include shipping and order preparation.</p>
+      <p class="page-sub">Upload the orders you want priced, then accept or void the quote we send back. Prices include shipping and order preparation.</p>
       <div id="q-msg"></div>
 
-      <div class="panel" style="margin-bottom:18px;">
-        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:baseline;">
-          <strong style="font-size:15px;">Request a quote</strong>
-          <span style="font-size:12px;color:var(--fr-gray);">Your box types: <span id="q-cartons">&mdash;</span></span>
-        </div>
-        <p style="font-size:13px;color:var(--fr-gray);margin:8px 0 10px;line-height:1.5;">
-          In the FR quote template (sheet <em>Pedidos</em>), select your rows <strong>including the header row</strong>, copy (Ctrl+C) and paste them below.
-          One row per box type; rows with the same <em>Pedido</em> are one order.
-        </p>
-        <textarea id="q-paste" rows="6" style="width:100%;font-family:Consolas,Menlo,monospace;font-size:12px;padding:10px;border:1px solid var(--fr-border);border-radius:6px;box-sizing:border-box;" placeholder="Pedido	Nombre	Empresa	Teléfono	Correo	Dirección	Apto	Ciudad	Estado	ZIP	Caja	Cantidad	Modo	Residencial	Notas"></textarea>
-        <div id="q-preview" style="font-size:13px;margin:8px 0;"></div>
-        <input id="q-note" type="text" placeholder="Note for FR-Logistics (optional)" style="width:100%;padding:9px 10px;border:1px solid var(--fr-border);border-radius:6px;font-size:13px;box-sizing:border-box;margin-bottom:10px;">
-        <button class="btn-primary" id="q-send-btn" type="button" style="width:auto;padding:10px 18px;" disabled>Send request</button>
+      <div class="panel">
+        <h3>1. Download the template</h3>
+        <p class="muted" style="margin-bottom: 12px;">One row per box type of each order. Rows with the same <strong>Pedido</strong> are one order. Fill it in Excel and save it as CSV (or upload the Excel file as is).</p>
+        <button class="btn-secondary" id="q-template-btn" type="button">Download CSV template</button>
+        <details style="margin-top: 16px;">
+          <summary style="cursor:pointer;font-size:13px;color:var(--fr-gray);">Show column reference</summary>
+          <div style="margin-top: 10px; font-size: 12px; color: var(--fr-gray); line-height:1.6;">
+            <p style="margin-bottom: 8px;"><strong>Required:</strong> Pedido, Nombre, Dirección, Ciudad, Estado (2 letters, e.g. FL), ZIP, Caja, Cantidad. For a local pickup (Modo = Retiro) the address can be blank.</p>
+            <p style="margin-bottom: 8px;"><strong>Caja:</strong> one of your box types — <span id="q-cartons">&mdash;</span>. <strong>Cantidad</strong> = number of boxes.</p>
+            <p style="margin-bottom: 8px;"><strong>Modo:</strong> Paquetería (UPS/FedEx, the default), LTL (pallet) or Retiro (pickup at our warehouse). <strong>Residencial:</strong> Sí / No.</p>
+            <p><strong>Optional:</strong> Empresa, Teléfono, Correo, Apto, Notas. The row starting with EJEMPLO is ignored.</p>
+          </div>
+        </details>
       </div>
 
-      <div class="toolbar">
+      <div class="panel">
+        <h3>2. Upload your file</h3>
+        <p class="muted" style="margin-bottom: 12px;">Drop your file below or click to choose.</p>
+        <div id="q-drop" class="drop-zone">
+          <input type="file" id="q-file" accept=".csv,text/csv,.xlsx" style="display:none;" />
+          <p style="font-size: 14px; margin-bottom: 4px;"><strong>Drop CSV or Excel here</strong> or click to choose</p>
+          <p style="font-size: 12px; color: var(--fr-gray);">CSV (comma or semicolon) or .xlsx · max 300 rows</p>
+        </div>
+        <div id="q-file-info" class="hidden" style="margin-top: 12px; font-size: 13px; color: var(--fr-gray);"></div>
+      </div>
+
+      <div class="panel hidden" id="q-preview-panel">
+        <h3>3. Review and send</h3>
+        <div id="q-preview-summary" style="margin-bottom: 12px; font-size: 13px;"></div>
+        <div style="overflow-x: auto; max-height: 400px; overflow-y: auto; border: 1px solid var(--fr-border); border-radius: 6px;">
+          <table style="font-size: 12px;">
+            <thead><tr><th>Row</th><th>Pedido</th><th>Ship to</th><th>Box</th><th>Qty</th><th>Mode</th><th>Check</th></tr></thead>
+            <tbody id="q-preview-tbody"></tbody>
+          </table>
+        </div>
+        <input id="q-note" type="text" placeholder="Note for FR-Logistics (optional)" style="width:100%;padding:9px 10px;border:1px solid var(--fr-border);border-radius:6px;font-size:13px;box-sizing:border-box;margin-top:14px;">
+        <div class="modal-actions" style="margin-top: 16px;">
+          <button class="btn-cancel" id="q-cancel-btn" type="button">Cancel</button>
+          <button class="btn-primary" id="q-send-btn" type="button" style="width:auto;" disabled>Send for quote</button>
+        </div>
+      </div>
+
+      <div class="toolbar" style="margin-top:22px;">
         <strong style="font-size:15px;">Your quotes</strong>
         <button id="q-refresh-btn" type="button" style="margin-left:auto;background:none;border:1px solid var(--fr-border);color:var(--fr-gray);padding:9px 14px;border-radius:6px;font-size:13px;cursor:pointer;">Refresh</button>
       </div>
@@ -2986,78 +3013,197 @@
   }
   document.getElementById('amz-refresh-btn').addEventListener('click', () => loadAmazon());
 
-  // ---------- Quotes (request / review / approve) ----------
-  // Source: /portal-quotes. The request is the client's paste of the FR quote
-  // template; FR prices it in the Shipping Quoter and sends it back here.
+  // ---------- Quotes (upload template / accept / void) ----------
+  // Source: /portal-quotes. The client uploads the FR quote template (CSV or
+  // .xlsx, same idea as Bulk Upload); it becomes a draft that FR prices in the
+  // Shipping Quoter and sends back here, where the client Accepts or Voids it.
+  // FR is emailed on every request, acceptance and void.
+  const Q_HEADERS = ['Pedido', 'Nombre', 'Empresa', 'Teléfono', 'Correo', 'Dirección', 'Apto', 'Ciudad', 'Estado', 'ZIP', 'Caja', 'Cantidad', 'Modo', 'Residencial', 'Notas'];
   const Q_COLS = {
-    ref: ['pedido', 'order', 'ref'], name: ['nombre', 'name'], company: ['empresa', 'company'],
+    ref: ['pedido', 'order', 'ref'], name: ['nombre', 'name', 'recipient'], company: ['empresa', 'company'],
     phone: ['teléfono', 'telefono', 'phone'], email: ['correo', 'email'], line1: ['dirección', 'direccion', 'address'],
-    line2: ['apto', 'apt', 'suite'], city: ['ciudad', 'city'], state: ['estado', 'state'], zip: ['zip', 'código postal'],
+    line2: ['apto', 'apt', 'suite'], city: ['ciudad', 'city'], state: ['estado', 'state'], zip: ['zip', 'código postal', 'codigo postal', 'postal'],
     box: ['caja', 'box'], qty: ['cantidad', 'qty', 'quantity'], mode: ['modo', 'mode'], residential: ['residencial', 'residential'], notes: ['notas', 'notes'],
   };
-  const Q_ORDER = ['ref', 'name', 'company', 'phone', 'email', 'line1', 'line2', 'city', 'state', 'zip', 'box', 'qty', 'mode', 'residential', 'notes'];
   let qRows = [];
-  function parseQuotePaste(text) {
-    const lines = String(text || '').split(/\r?\n/).filter((l) => l.trim());
-    if (!lines.length) return [];
-    const split = (l) => l.split('\t').map((c) => c.trim());
-    let header = split(lines[0]).map((h) => h.toLowerCase());
-    let keys = header.map((h) => Object.keys(Q_COLS).find((k) => Q_COLS[k].some((w) => h.startsWith(w))) || null);
-    let body = lines.slice(1);
-    if (keys.filter(Boolean).length < 4) { keys = Q_ORDER; body = lines; } // no header row → template order
-    return body.map((l) => {
-      const cells = split(l); const r = {};
-      keys.forEach((k, i) => { if (k) r[k] = cells[i] || ''; });
-      return r;
-    }).filter((r) => (r.box || r.qty || r.name));
+  let qCartons = [];
+
+  // CSV with the delimiter Excel used (Spanish-locale Excel saves with ";").
+  function parseDelimited(text) {
+    if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+    const first = text.split(/\r?\n/, 1)[0] || '';
+    const count = (c) => first.split(c).length - 1;
+    const d = count('\t') > count(';') && count('\t') > count(',') ? '\t' : (count(';') > count(',') ? ';' : ',');
+    const rows = []; let field = ''; let row = []; let q = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (q) { if (ch === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else q = false; } else field += ch; continue; }
+      if (ch === '"') q = true;
+      else if (ch === d) { row.push(field); field = ''; }
+      else if (ch === '\n') { row.push(field); rows.push(row); field = ''; row = []; }
+      else if (ch !== '\r') field += ch;
+    }
+    if (field !== '' || row.length) { row.push(field); rows.push(row); }
+    return rows.filter((r) => r.some((c) => String(c).trim() !== ''));
   }
+
+  function gridToQuoteRows(grid) {
+    // The header row may not be the first one (Excel title rows): take the
+    // first row that names at least 4 known columns.
+    const keyOf = (h) => { const t = String(h || '').trim().toLowerCase(); return Object.keys(Q_COLS).find((k) => Q_COLS[k].some((w) => t.startsWith(w))) || null; };
+    let hi = grid.findIndex((r) => r.map(keyOf).filter(Boolean).length >= 4);
+    if (hi < 0) throw new Error('Could not find the header row (Pedido, Nombre, Dirección, Ciudad, Estado, ZIP, Caja, Cantidad…). Use the template.');
+    const keys = grid[hi].map(keyOf);
+    const out = [];
+    grid.slice(hi + 1).forEach((cells, i) => {
+      const r = { _row: hi + i + 2 };
+      keys.forEach((k, j) => { if (k) r[k] = String(cells[j] == null ? '' : cells[j]).trim(); });
+      if (/^(ejemplo|example)/i.test(r.ref || '')) return;
+      if (!(r.box || r.qty || r.name || r.line1)) return;
+      out.push(r);
+    });
+    return out;
+  }
+
+  function qCheckRow(r) {
+    const k = (v) => String(v || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    const box = k(r.box);
+    const okBox = !!box && qCartons.some((c) => [c.code, c.short, c.label].some((v) => k(v) === box) || (c.short && box.includes(k(c.short))));
+    const qty = Number(r.qty);
+    const pickup = /pick|retiro|recog/i.test(r.mode || '');
+    const errs = [];
+    if (!okBox) errs.push(r.box ? `Box "${r.box}" is not one of yours` : 'Caja missing');
+    if (!(qty > 0) || Math.round(qty) !== qty) errs.push('Cantidad must be a whole number');
+    if (!pickup) {
+      if (!r.line1) errs.push('Dirección missing');
+      if (!r.city) errs.push('Ciudad missing');
+      if (!/^[A-Za-z]{2}$/.test(r.state || '')) errs.push('Estado = 2 letters');
+      if (!/^\d{5}(-\d{4})?$/.test(r.zip || '')) errs.push('ZIP = 5 digits');
+    }
+    return errs;
+  }
+
   function qMoney(v) { return v == null ? '—' : '$' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
-  const Q_STATUS = {
-    requested: ['processing', 'Requested · FR is pricing it'], sent: ['pending', 'Waiting for your approval'],
-    approved: ['exported', 'Approved'], ordered: ['exported', 'Orders created'], expired: ['out', 'Expired'],
-  };
-  document.getElementById('q-paste').addEventListener('input', (e) => {
-    qRows = parseQuotePaste(e.target.value);
-    const orders = new Set(qRows.map((r, i) => r.ref || '#' + i)).size;
-    const boxes = qRows.reduce((n, r) => n + (parseInt(r.qty, 10) || 0), 0);
-    document.getElementById('q-preview').innerHTML = qRows.length
-      ? `<span style="color:var(--fr-green);font-weight:600;">${orders} order${orders === 1 ? '' : 's'} · ${boxes} boxes</span> <span style="color:var(--fr-gray);">ready to send</span>`
-      : (e.target.value.trim() ? '<span style="color:var(--fr-red);">Could not read rows — copy them straight from the template, header row included.</span>' : '');
-    document.getElementById('q-send-btn').disabled = !qRows.length;
+
+  function qShowPreview(fileName) {
+    const panel = document.getElementById('q-preview-panel');
+    const tb = document.getElementById('q-preview-tbody');
+    let bad = 0;
+    tb.innerHTML = qRows.map((r) => {
+      const errs = qCheckRow(r); if (errs.length) bad++;
+      return `<tr${errs.length ? ' style="background:#fef2f2;"' : ''}><td>${esc(String(r._row))}</td><td>${esc(r.ref || '—')}</td>
+        <td>${esc(r.name || r.company || '—')}<div style="color:var(--fr-gray);">${esc([r.city, (r.state || '').toUpperCase(), r.zip].filter(Boolean).join(', '))}</div></td>
+        <td>${esc(r.box || '—')}</td><td>${esc(r.qty || '—')}</td><td>${esc(r.mode || 'Paquetería')}</td>
+        <td>${errs.length ? `<span style="color:var(--fr-red);">${esc(errs.join(' · '))}</span>` : '<span style="color:var(--fr-green);">OK</span>'}</td></tr>`;
+    }).join('');
+    const orders = new Set(qRows.map((r) => r.ref || '#' + r._row)).size;
+    const boxes = qRows.reduce((n, r) => n + (Number(r.qty) || 0), 0);
+    document.getElementById('q-preview-summary').innerHTML = bad
+      ? `<span style="color:var(--fr-red);font-weight:600;">${bad} row${bad === 1 ? '' : 's'} to fix</span> — correct the file and upload it again. ${orders} order(s) · ${boxes} boxes in ${esc(fileName)}.`
+      : `<span style="color:var(--fr-green);font-weight:600;">${orders} order${orders === 1 ? '' : 's'} · ${boxes} boxes</span> ready to send (${esc(fileName)}).`;
+    document.getElementById('q-send-btn').disabled = !!bad || !qRows.length;
+    panel.classList.remove('hidden');
+  }
+
+  async function qHandleFile(file) {
+    const info = document.getElementById('q-file-info');
+    const msg = document.getElementById('q-msg');
+    msg.innerHTML = '';
+    info.classList.remove('hidden');
+    info.textContent = `${file.name} · ${(file.size / 1024).toFixed(1)} KB`;
+    try {
+      let grid;
+      if (/\.xlsx$/i.test(file.name)) {
+        await loadSheetJS();
+        const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+        const sheet = wb.Sheets[wb.SheetNames.find((n) => /pedidos|orders/i.test(n)) || wb.SheetNames[0]];
+        grid = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: '' });
+      } else {
+        grid = parseDelimited(await file.text());
+      }
+      qRows = gridToQuoteRows(grid);
+      if (!qRows.length) throw new Error('The file has no order rows.');
+      if (qRows.length > 300) throw new Error('Up to 300 rows per upload.');
+      qShowPreview(file.name);
+    } catch (err) {
+      qRows = [];
+      document.getElementById('q-preview-panel').classList.add('hidden');
+      msg.innerHTML = `<div class="panel" style="border-left:4px solid var(--fr-red);margin-bottom:14px;font-size:13px;">${esc(err.message)}</div>`;
+    }
+  }
+
+  const qDrop = document.getElementById('q-drop');
+  const qFile = document.getElementById('q-file');
+  qDrop.addEventListener('click', () => qFile.click());
+  qDrop.addEventListener('dragover', (e) => { e.preventDefault(); qDrop.classList.add('dragover'); });
+  qDrop.addEventListener('dragleave', () => qDrop.classList.remove('dragover'));
+  qDrop.addEventListener('drop', (e) => { e.preventDefault(); qDrop.classList.remove('dragover'); if (e.dataTransfer.files[0]) qHandleFile(e.dataTransfer.files[0]); });
+  qFile.addEventListener('change', () => { if (qFile.files[0]) qHandleFile(qFile.files[0]); qFile.value = ''; });
+
+  function qReset() {
+    qRows = [];
+    document.getElementById('q-preview-panel').classList.add('hidden');
+    document.getElementById('q-file-info').classList.add('hidden');
+    document.getElementById('q-note').value = '';
+  }
+  document.getElementById('q-cancel-btn').addEventListener('click', qReset);
+
+  document.getElementById('q-template-btn').addEventListener('click', () => {
+    const box = qCartons[0] ? (qCartons[0].short || qCartons[0].code) : '1 kg';
+    const cell = (v) => /[",\n]/.test(v) ? '"' + String(v).replace(/"/g, '""') + '"' : v;
+    const lines = [Q_HEADERS.join(','),
+      ['EJEMPLO-1', 'Maria Perez', 'Salon Bella', '305-555-0100', 'maria@salonbella.com', '123 Main St', 'Suite 4', 'Miami', 'FL', '33172', box, '10', 'Paquetería', 'No', 'This example row is ignored'].map(cell).join(',')];
+    const blob = new Blob(['﻿' + lines.join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'fr-logistics-quote-template.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
+
   document.getElementById('q-send-btn').addEventListener('click', async () => {
     const btn = document.getElementById('q-send-btn');
     const msg = document.getElementById('q-msg');
     btn.disabled = true; btn.textContent = 'Sending…';
     try {
+      const rows = qRows.map(({ _row, ...r }) => r);
       const res = await fetch(`${API_BASE}/portal-quotes`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ portal_user: portalUser, action: 'request', rows: qRows, note: document.getElementById('q-note').value, ...asClientBody() }),
+        body: JSON.stringify({ portal_user: portalUser, action: 'request', rows, note: document.getElementById('q-note').value, ...asClientBody() }),
       });
       const json = await res.json();
       if (!res.ok || !json.ok) throw new Error((json && json.error) || 'Could not send the request');
-      msg.innerHTML = `<div class="panel" style="border-left:4px solid var(--fr-green);margin-bottom:14px;font-size:13px;">Request <strong>${esc(json.quote_code)}</strong> sent (${json.orders} order${json.orders === 1 ? '' : 's'}). We'll price it and it will show below for your approval.</div>`;
-      document.getElementById('q-paste').value = ''; document.getElementById('q-note').value = '';
-      document.getElementById('q-preview').innerHTML = ''; qRows = [];
+      msg.innerHTML = `<div class="panel" style="border-left:4px solid var(--fr-green);margin-bottom:14px;font-size:13px;">Request <strong>${esc(json.quote_code)}</strong> sent (${json.orders} order${json.orders === 1 ? '' : 's'}). We'll price it and it will show in <em>Your quotes</em> for you to accept.</div>`;
+      qReset();
       loadQuotes();
     } catch (err) {
       msg.innerHTML = `<div class="panel" style="border-left:4px solid var(--fr-red);margin-bottom:14px;font-size:13px;white-space:pre-line;">${esc(err.message)}</div>`;
       btn.disabled = false;
-    } finally { btn.textContent = 'Send request'; }
+    } finally { btn.textContent = 'Send for quote'; }
   });
-  async function approveQuote(id, code, btn) {
-    if (!confirm(`Approve quote ${code}? FR-Logistics will create the orders and ship them as quoted.`)) return;
-    btn.disabled = true; btn.textContent = 'Approving…';
+
+  const Q_STATUS = {
+    requested: ['processing', 'Requested · FR is pricing it'], sent: ['pending', 'Waiting for your answer'],
+    approved: ['exported', 'Accepted'], ordered: ['exported', 'Orders created'], expired: ['out', 'Expired'], cancelled: ['out', 'Voided'],
+  };
+
+  async function quoteDecision(action, id, code, btn) {
+    const text = action === 'approve'
+      ? `Accept quote ${code}? FR-Logistics will create the orders and ship them as quoted.`
+      : `Void quote ${code}? It will be cancelled and nothing will ship.`;
+    if (!confirm(text)) return;
+    const label = btn.textContent;
+    btn.disabled = true; btn.textContent = action === 'approve' ? 'Accepting…' : 'Voiding…';
     try {
       const res = await fetch(`${API_BASE}/portal-quotes`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ portal_user: portalUser, action: 'approve', quote_id: id, ...asClientBody() }),
+        body: JSON.stringify({ portal_user: portalUser, action, quote_id: id, ...asClientBody() }),
       });
       const json = await res.json();
-      if (!res.ok || !json.ok) throw new Error((json && json.error) || 'Could not approve');
+      if (!res.ok || !json.ok) throw new Error((json && json.error) || 'Could not save your answer');
       loadQuotes();
-    } catch (err) { alert(err.message); btn.disabled = false; btn.textContent = 'Approve'; }
+    } catch (err) { alert(err.message); btn.disabled = false; btn.textContent = label; }
   }
+
   async function loadQuotes() {
     const box = document.getElementById('q-list');
     box.innerHTML = '<div class="panel"><div class="empty-state">Loading quotes…</div></div>';
@@ -3069,35 +3215,38 @@
       if (!res.ok || !json.ok) throw new Error((json && json.error) || 'Failed to load quotes');
       if (json.mode === 'pick_client') { box.innerHTML = '<div class="panel"><div class="empty-state">Pick a client in "Viewing as" to see its quotes.</div></div>'; return; }
       quotesLoaded = true;
-      const cs = json.cartons || [];
-      document.getElementById('q-cartons').textContent = cs.length ? cs.map((c) => c.short || c.code).join(' · ') : 'none set up yet — ask FR-Logistics';
+      qCartons = json.cartons || [];
+      document.getElementById('q-cartons').textContent = qCartons.length ? qCartons.map((c) => c.short || c.code).join(' · ') : 'none set up yet — ask FR-Logistics';
       const list = json.quotes || [];
       if (!list.length) { box.innerHTML = '<div class="panel"><div class="empty-state">No quotes yet.</div></div>'; return; }
       box.innerHTML = list.map((q) => {
         const st = Q_STATUS[q.status] || ['processing', q.status];
+        const pending = q.status === 'requested';
         const rows = (q.orders || []).map((o) => `<tr>
             <td>${esc(o.ref || String(o.n))}</td>
             <td>${esc(o.name || o.company || '—')}<div style="font-size:11px;color:var(--fr-gray);">${esc(o.destination)}</div></td>
             <td>${o.cartons.map((c) => esc(c.qty + '× ' + c.short)).join('<br>') || '—'}</td>
-            <td>${esc(o.service || (q.status === 'requested' ? 'Pending' : '—'))}${o.delivery_days ? `<div style="font-size:11px;color:var(--fr-gray);">${esc(String(o.delivery_days))} day(s)</div>` : ''}</td>
-            <td style="text-align:right">${q.status === 'requested' ? '—' : qMoney(o.shipping)}</td>
-            <td style="text-align:right">${q.status === 'requested' ? '—' : qMoney(o.prep)}</td>
-            <td style="text-align:right"><strong>${q.status === 'requested' ? '—' : qMoney(o.total)}</strong></td>
+            <td>${esc(o.service || (pending ? 'Pending' : '—'))}${o.delivery_days ? `<div style="font-size:11px;color:var(--fr-gray);">${esc(String(o.delivery_days))} day(s)</div>` : ''}</td>
+            <td style="text-align:right">${pending ? '—' : qMoney(o.shipping)}</td>
+            <td style="text-align:right">${pending ? '—' : qMoney(o.prep)}</td>
+            <td style="text-align:right"><strong>${pending ? '—' : qMoney(o.total)}</strong></td>
           </tr>${o.note ? `<tr><td></td><td colspan="6" style="font-size:12px;color:var(--fr-gray);padding-top:0;">${esc(o.note)}</td></tr>` : ''}`).join('');
         const extras = (q.extras || []).map((x) => `<tr><td></td><td colspan="5">${esc(x.label)}</td><td style="text-align:right"><strong>${qMoney(x.amount)}</strong></td></tr>`).join('');
-        const action = q.can_approve
-          ? `<button class="btn-primary q-approve" data-id="${esc(q.id)}" data-code="${esc(q.quote_code)}" type="button" style="width:auto;padding:9px 18px;">Approve</button>` : '';
-        return `<div class="panel" style="margin-bottom:14px;">
+        const buttons = [
+          q.can_approve ? `<button class="btn-primary q-act" data-act="approve" data-id="${esc(q.id)}" data-code="${esc(q.quote_code)}" type="button" style="width:auto;padding:9px 18px;">Accept</button>` : '',
+          q.can_void ? `<button class="btn-cancel q-act" data-act="void" data-id="${esc(q.id)}" data-code="${esc(q.quote_code)}" type="button" style="width:auto;padding:9px 18px;color:var(--fr-red);border-color:#fca5a5;">Void</button>` : '',
+        ].filter(Boolean).join(' ');
+        return `<div class="panel" style="margin-bottom:14px;${q.status === 'cancelled' || q.status === 'expired' ? 'opacity:.7;' : ''}">
           <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;justify-content:space-between;">
             <div><strong style="font-size:15px;">${esc(q.quote_code)}</strong>
-              <span style="font-size:12px;color:var(--fr-gray);margin-left:8px;">${q.order_count} order${q.order_count === 1 ? '' : 's'}${q.valid_until && q.status !== 'requested' ? ' · valid until ' + esc(q.valid_until) : ''}</span></div>
+              <span style="font-size:12px;color:var(--fr-gray);margin-left:8px;">${q.order_count} order${q.order_count === 1 ? '' : 's'}${q.valid_until && !pending ? ' · valid until ' + esc(q.valid_until) : ''}</span></div>
             <div style="display:flex;gap:10px;align-items:center;"><span class="status-badge ${st[0]}">${esc(st[1])}</span>${q.grand_total != null ? `<strong style="font-size:16px;">${qMoney(q.grand_total)}</strong>` : ''}</div>
           </div>
           ${rows ? `<div style="overflow-x:auto;margin-top:10px;"><table><thead><tr><th>Order</th><th>Ship to</th><th>Boxes</th><th>Service</th><th style="text-align:right">Shipping</th><th style="text-align:right">Prep</th><th style="text-align:right">Total</th></tr></thead><tbody>${rows}${extras}</tbody></table></div>` : ''}
-          ${action ? `<div style="margin-top:12px;text-align:right;">${action}</div>` : ''}
+          ${buttons ? `<div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">${buttons}</div>` : ''}
         </div>`;
       }).join('');
-      box.querySelectorAll('.q-approve').forEach((b) => b.addEventListener('click', () => approveQuote(b.dataset.id, b.dataset.code, b)));
+      box.querySelectorAll('.q-act').forEach((b) => b.addEventListener('click', () => quoteDecision(b.dataset.act, b.dataset.id, b.dataset.code, b)));
     } catch (err) {
       if (portalUser !== fetchForUser) return;
       box.innerHTML = `<div class="panel"><div class="empty-state">${esc(err.message)}</div></div>`;
