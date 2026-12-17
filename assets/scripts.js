@@ -263,18 +263,18 @@
       fulfillmentUnit: 'Órdenes por mes', fulfillmentWord: ' órdenes',
       fbaNote: 'Preparación Amazon FBA — etiquetado FNSKU ($0.55/unidad) + recepción entrante ($2.50/caja). Certificado SPN.',
       fbaUnit: 'Unidades por mes', fbaWord: ' unidades',
-      dropNote: 'Mercado Libre / Cross-Border — $10.00 por orden, todo incluido: recepción, empaque, etiqueta y entrega en el hub. Mínimo $150/mes.',
+      dropNote: 'Mercado Libre / Cross-Border — $10.00 por orden, todo incluido: recepción, empaque, etiqueta y entrega en el hub. Mínimo $250/mes.',
       dropUnit: 'Órdenes por mes', dropWord: ' órdenes',
-      dropResultNote: 'Tarifa plana todo incluido de $10/orden con mínimo de $150/mes; el almacenaje se cobra desde el día de recepción. Otros canales cross-border — contáctanos para cotizar.',
+      dropResultNote: 'Tarifa plana todo incluido de $10/orden con mínimo de $250/mes; el almacenaje se cobra desde el día de recepción. Otros canales cross-border — contáctanos para cotizar.',
       defaultResultNote: 'excluye costos de envío y servicios especializados opcionales',
     } : {
       fulfillmentNote: 'Shopify / DTC Fulfillment — pick, pack & label priced by order weight: $3.00 (≤1.5 lb) · $4.00 (1.5–3 lb) · $5.00 (>3 lb).',
       fulfillmentUnit: 'Orders per month', fulfillmentWord: ' orders',
       fbaNote: 'Amazon FBA Prep — FNSKU labeling ($0.55/unit) + inbound receiving ($2.50/carton). SPN-certified.',
       fbaUnit: 'Units per month', fbaWord: ' units',
-      dropNote: 'Mercado Libre / Cross-Border — $10.00 per order, all-in: receiving, pack, label & hub drop-off. $150/month minimum.',
+      dropNote: 'Mercado Libre / Cross-Border — $10.00 per order, all-in: receiving, pack, label & hub drop-off. $250/month minimum.',
       dropUnit: 'Orders per month', dropWord: ' orders',
-      dropResultNote: 'Flat all-in $10/order with a $150 monthly minimum; storage is billed from the day of receipt. Other cross-border channels — contact us for a quote.',
+      dropResultNote: 'Flat all-in $10/order with a $250 monthly minimum; storage is billed from the day of receipt. Other cross-border channels — contact us for a quote.',
       defaultResultNote: DEFAULT_NOTE,
     };
 
@@ -357,8 +357,8 @@
         });
 
       } else if (service === 'dropshipment') {
-        // Flat all-in rate per order (Mercado Libre / cross-border), $150 monthly minimum.
-        total += Math.max(units * RATES.dropshipment, 150);
+        // Flat all-in rate per order (Mercado Libre / cross-border), $250 monthly minimum.
+        total += Math.max(units * RATES.dropshipment, 250);
       }
 
       // Optional storage estimate (any service that allows it, when toggled on).
