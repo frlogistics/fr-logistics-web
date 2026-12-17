@@ -256,7 +256,7 @@
     <div class="section-header">
       <span class="eyebrow" style="color: var(--eco-lime);"><svg><use href="#chev"/></svg> Únete a EcoPack+</span>
       <h2>Regístrate hoy</h2>
-      <p class="lead">Regístrate ahora. Nuestro equipo te contacta en 24 horas para verificar tu identidad y enviarte tu dirección EcoPack+ de Doral.</p>
+      <p class="lead">Regístrate ahora. EcoPack+ es para <strong>residentes de EE.UU.</strong> que retiran en persona. Nuestro equipo te contacta en 24 horas para verificar tu identidad y enviarte tu dirección EcoPack+ de Doral.</p>
     </div>
 
     <div class="form-card form-card-eco">
@@ -294,8 +294,91 @@
         </div>
 
         <div class="ff">
+          <label class="ff-label" for="ecoCountry">País de residencia <span class="req">*</span></label>
+          <select class="ff-select" id="ecoCountry" name="country" required autocomplete="country-name">
+            <option value="">Selecciona tu país…</option>
+            <option value="US">Estados Unidos</option>
+            <option value="OTHER">Otro país (fuera de EE.UU.)</option>
+          </select>
+        </div>
+
+        <div id="ecoBlocked" role="alert" hidden style="margin:0 0 18px;padding:16px 18px;border:1px solid #f0b429;background:#fff8e6;border-radius:12px;color:#5c4400;font-size:14px;line-height:1.55;">
+          <strong style="display:block;margin-bottom:6px;">EcoPack+ es solo para personas que viven en Estados Unidos.</strong>
+          Recibimos paquetes de residentes locales que los retiran en persona, con su ID, en nuestro almacén de Doral. No enviamos ni reenviamos paquetes, así que no podemos registrar a residentes de otros países. Si necesitas otra cosa, escríbenos por WhatsApp y te orientamos.
+          <div style="margin-top:12px;"><a href="https://api.whatsapp.com/send?phone=13052403172&amp;text=Hola%2C%20vivo%20fuera%20de%20EE.UU.%20y%20quiero%20saber%20mis%20opciones." class="btn btn-whatsapp" target="_blank" rel="noopener">💬 Escríbenos por WhatsApp</a></div>
+        </div>
+
+        <div id="ecoUsFields">
+        <div class="ff-grid">
+          <div class="ff">
+            <label class="ff-label" for="ecoState">Estado <span class="req">*</span></label>
+            <select class="ff-select" id="ecoState" name="state">
+            <option value="">Selecciona tu estado…</option>
+            <option value="AL">AL</option>
+            <option value="AK">AK</option>
+            <option value="AZ">AZ</option>
+            <option value="AR">AR</option>
+            <option value="CA">CA</option>
+            <option value="CO">CO</option>
+            <option value="CT">CT</option>
+            <option value="DE">DE</option>
+            <option value="DC">DC</option>
+            <option value="FL" selected>FL</option>
+            <option value="GA">GA</option>
+            <option value="HI">HI</option>
+            <option value="ID">ID</option>
+            <option value="IL">IL</option>
+            <option value="IN">IN</option>
+            <option value="IA">IA</option>
+            <option value="KS">KS</option>
+            <option value="KY">KY</option>
+            <option value="LA">LA</option>
+            <option value="ME">ME</option>
+            <option value="MD">MD</option>
+            <option value="MA">MA</option>
+            <option value="MI">MI</option>
+            <option value="MN">MN</option>
+            <option value="MS">MS</option>
+            <option value="MO">MO</option>
+            <option value="MT">MT</option>
+            <option value="NE">NE</option>
+            <option value="NV">NV</option>
+            <option value="NH">NH</option>
+            <option value="NJ">NJ</option>
+            <option value="NM">NM</option>
+            <option value="NY">NY</option>
+            <option value="NC">NC</option>
+            <option value="ND">ND</option>
+            <option value="OH">OH</option>
+            <option value="OK">OK</option>
+            <option value="OR">OR</option>
+            <option value="PA">PA</option>
+            <option value="RI">RI</option>
+            <option value="SC">SC</option>
+            <option value="SD">SD</option>
+            <option value="TN">TN</option>
+            <option value="TX">TX</option>
+            <option value="UT">UT</option>
+            <option value="VT">VT</option>
+            <option value="VA">VA</option>
+            <option value="WA">WA</option>
+            <option value="WV">WV</option>
+            <option value="WI">WI</option>
+            <option value="WY">WY</option>
+            <option value="PR">PR</option>
+            </select>
+          </div>
+          <div class="ff">
+            <label class="ff-label" for="ecoZip">Código postal (ZIP) <span class="req">*</span></label>
+            <input class="ff-input" type="text" id="ecoZip" name="zip" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" autocomplete="postal-code" placeholder="33172">
+            <small id="ecoZipErr" hidden style="color:#b42318;font-size:12px;">Ingresa un código postal (ZIP) de EE.UU. de 5 dígitos.</small>
+          </div>
+        </div>
+
+        <div class="ff">
           <label class="ff-label" for="ecoCity">Ciudad <span class="req">*</span></label>
-          <select class="ff-select" id="ecoCity" name="city" required>
+          <select class="ff-select" id="ecoCity" name="city">
+            <option value="">Selecciona tu ciudad…</option>
             <option value="">Selecciona tu ciudad…</option>
             <option>Doral</option>
             <option>Miami</option>
@@ -307,6 +390,7 @@
             <option>Miami Lakes</option>
             <option>Otra</option>
           </select>
+        </div>
         </div>
 
         <div class="ff">
@@ -323,8 +407,38 @@
           🌿 Registrarme en EcoPack+
           <svg><use href="#chev-white"/></svg>
         </button>
-        <p class="ff-fine">🔒 Tu información es privada. Te contactaremos en 24 horas.</p>
+        <p class="ff-fine">🔒 Tu información es privada. Te contactaremos en 24 horas. EcoPack+ es solo para residentes de EE.UU.</p>
       </form>
+
+      <script>
+      (function(){
+        var form = document.querySelector('form[name^="ecopack-signup"]');
+        if(!form) return;
+        var country = document.getElementById('ecoCountry');
+        var blocked = document.getElementById('ecoBlocked');
+        var usFields = document.getElementById('ecoUsFields');
+        var zip = document.getElementById('ecoZip');
+        var zipErr = document.getElementById('ecoZipErr');
+        var state = document.getElementById('ecoState');
+        var city = document.getElementById('ecoCity');
+        var btn = form.querySelector('button[type="submit"]');
+        function sync(){
+          var out = country.value === 'OTHER';
+          blocked.hidden = !out;
+          usFields.style.display = out ? 'none' : '';
+          var us = country.value === 'US';
+          state.required = us; zip.required = us; city.required = us;
+          if(btn){ btn.disabled = out; btn.style.opacity = out ? '.5' : ''; btn.style.cursor = out ? 'not-allowed' : ''; }
+        }
+        country.addEventListener('change', sync);
+        zip.addEventListener('input', function(){ zip.value = zip.value.replace(/\D/g,'').slice(0,5); zipErr.hidden = true; });
+        form.addEventListener('submit', function(e){
+          if(country.value !== 'US'){ e.preventDefault(); sync(); return; }
+          if(!/^\d{5}$/.test(zip.value)){ e.preventDefault(); zipErr.hidden = false; zip.focus(); }
+        });
+        sync();
+      })();
+      </script>
     </div>
   </div>
 </section>
